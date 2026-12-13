@@ -58,11 +58,14 @@ async def upload_resume_file(
         filename=file.filename,
         cloudinary_url=upload_result["url"],
         extracted_text=extracted_text,
+        contact=structured_data.get("contact"),
         skills=structured_data.get("skills", []),
+        skill_categories=structured_data.get("skill_categories", {}),
         projects=structured_data.get("projects", []),
         experience=structured_data.get("experience", []),
         education=structured_data.get("education", []),
         coursework=structured_data.get("coursework", []),
+        achievements=structured_data.get("achievements", []),
         extracurriculars=structured_data.get("extracurriculars", []),
     )
 

@@ -34,7 +34,8 @@ function ResumeUploader({ onUploadComplete }) {
         headers: { 'Content-Type': 'multipart/form-data' },
       })
 
-      onUploadComplete(response.data)
+      const localPdfUrl = URL.createObjectURL(file)
+      onUploadComplete(response.data, localPdfUrl)
     } catch (err) {
       setError(err.response?.data?.detail || 'Upload failed. Please try again.')
     } finally {
