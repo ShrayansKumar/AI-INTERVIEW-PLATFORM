@@ -41,7 +41,7 @@ def chunk_resume_text_detailed(raw_text: str) -> list[dict]:
     """
     llm = ChatGroq(
         api_key=settings.groq_api_key,
-        model="llama-3.3-70b-versatile",
+        model=settings.groq_llm_model,
         temperature=0,
     )
 

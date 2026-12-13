@@ -1,3 +1,13 @@
+---
+title: Ai Interview Backend
+emoji: 🐠
+colorFrom: indigo
+colorTo: indigo
+sdk: docker
+pinned: false
+license: mit
+---
+
 # AI Interview Platform
 
 An agentic, voice-driven mock interview platform that parses a candidate's resume, retrieves company-specific interview context via RAG, conducts a full voice interview using a 6-agent LangGraph pipeline, and produces a scored report with a downloadable PDF.

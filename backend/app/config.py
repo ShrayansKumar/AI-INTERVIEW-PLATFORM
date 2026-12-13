@@ -19,6 +19,7 @@ class Settings(BaseSettings):
     cloudinary_api_secret: str
 
     groq_api_key: str
+    groq_llm_model: str = "openai/gpt-oss-120b"
 
     model_config = SettingsConfigDict(
         env_file=".env",

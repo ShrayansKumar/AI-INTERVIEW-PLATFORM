@@ -1,3 +1,5 @@
+import asyncio
+
 from fastapi import APIRouter, UploadFile, File, Depends, HTTPException
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -23,7 +25,11 @@ async def upload_resume_file(
         raise HTTPException(status_code=400, detail="Only PDF files are supported")
 
     file_bytes = await file.read()
-    extracted_text = extract_text_from_pdf(file_bytes)
+    extracted_text = await asyncio.to_thread(
+        extract_text_from_pdf,
+        file_bytes,
+        file.filename or "resume.pdf",
+    )
 
     if not extracted_text:
         raise HTTPException(status_code=400, detail="Could not extract any text from this PDF")
