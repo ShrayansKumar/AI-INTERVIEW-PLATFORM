@@ -9,7 +9,7 @@ from docling.datamodel.base_models import DocumentStream, InputFormat
 from docling.datamodel.pipeline_options import PdfPipelineOptions
 from docling.document_converter import DocumentConverter, PdfFormatOption
 import fitz  # PyMuPDF fallback
-from app.services.llm_service import get_groq_llm, parse_json_response
+from app.services.llm_service import invoke_groq_json
 from app.utils.prompt_templates import RESUME_STRUCTURING_PROMPT
 
 logger = logging.getLogger(__name__)
@@ -133,20 +133,8 @@ def structure_resume_text(resume_text: str) -> dict:
     Sends raw resume text to Groq and returns structured JSON
     with contact, skills, projects, experience, education, and extracurriculars.
     """
-    llm = get_groq_llm(temperature=0, json_mode=True)
-
     prompt = RESUME_STRUCTURING_PROMPT.format(resume_text=resume_text)
-    response = llm.invoke(prompt)
-
-    raw_output = response.content.strip()
-
-    try:
-        structured_data = parse_json_response(raw_output)
-    except json.JSONDecodeError as exc:
-        raise ValueError(
-            f"LLM did not return valid JSON ({exc.msg} at pos {exc.pos}). "
-            f"Raw output: {raw_output[:500]}"
-        )
+    structured_data = invoke_groq_json(prompt, temperature=0)
 
     if not isinstance(structured_data, dict):
         raise ValueError(f"Expected JSON object from LLM, got {type(structured_data).__name__}")

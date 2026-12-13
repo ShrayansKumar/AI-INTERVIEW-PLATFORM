@@ -1,9 +1,13 @@
 import json
+import logging
 import re
 
+from groq import BadRequestError
 from langchain_groq import ChatGroq
 
 from app.config import settings
+
+logger = logging.getLogger(__name__)
 
 
 def get_groq_llm(
@@ -29,6 +33,44 @@ def get_groq_llm(
         max_tokens=max_tokens,
         model_kwargs=model_kwargs,
     )
+
+
+def invoke_groq_json(
+    prompt: str,
+    temperature: float = 0,
+    max_tokens: int = 8192,
+) -> dict | list:
+    """
+    Invokes Groq in JSON object mode and falls back once to standard mode
+    if Groq's server-side JSON validator rejects the generation (400 json_validate_failed)
+    or returns malformed JSON.
+    """
+    last_raw = ""
+    for use_json_mode in (True, False):
+        llm = get_groq_llm(
+            temperature=temperature,
+            max_tokens=max_tokens,
+            json_mode=use_json_mode,
+        )
+        try:
+            response = llm.invoke(prompt)
+            last_raw = (response.content or "").strip()
+            return parse_json_response(last_raw)
+        except BadRequestError as exc:
+            if use_json_mode and "json_validate_failed" in str(exc):
+                logger.warning("Groq json_validate_failed; retrying without response_format.")
+                continue
+            raise
+        except json.JSONDecodeError as exc:
+            if use_json_mode:
+                logger.warning("JSON decode failed in json_mode (%s); retrying without response_format.", exc)
+                continue
+            raise ValueError(
+                f"LLM did not return valid JSON ({exc.msg} at pos {exc.pos}). "
+                f"Raw output: {last_raw[:500]}"
+            )
+
+    raise ValueError(f"LLM did not return valid JSON. Raw output: {last_raw[:500]}")
 
 
 def parse_json_response(raw_output: str) -> dict | list:

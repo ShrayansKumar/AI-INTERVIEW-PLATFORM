@@ -1,7 +1,10 @@
-import json
+import logging
+import re
 
 from app.services.embedding_service import generate_embedding
-from app.services.llm_service import get_groq_llm, parse_json_response
+from app.services.llm_service import invoke_groq_json
+
+logger = logging.getLogger(__name__)
 
 
 CHUNKING_PROMPT = """You are splitting a resume into meaningful, detailed chunks for retrieval.
@@ -34,31 +37,53 @@ Resume text:
 JSON output:"""
 
 
+def _split_markdown_sections(raw_text: str) -> list[dict]:
+    """Deterministic fallback that splits Docling Markdown on '## ' headings."""
+    parts = re.split(r"(?=^##\s+)", raw_text.strip(), flags=re.MULTILINE)
+    chunks = []
+    for part in parts:
+        text = part.strip()
+        if not text:
+            continue
+        first_line = text.splitlines()[0].lstrip("# ").strip().lower()
+        if "experience" in first_line:
+            section = "experience"
+        elif "project" in first_line:
+            section = "project"
+        elif "skill" in first_line:
+            section = "skills"
+        elif "education" in first_line:
+            section = "education"
+        elif "coursework" in first_line:
+            section = "coursework"
+        elif "extracurricular" in first_line or "achievement" in first_line:
+            section = "extracurricular"
+        else:
+            section = "section"
+        chunks.append({"section": section, "content": text})
+
+    return chunks or [{"section": "raw", "content": raw_text}]
+
+
 def chunk_resume_text_detailed(raw_text: str) -> list[dict]:
     """
     Uses an LLM to split the FULL raw resume text into detailed, section-based
     chunks -- preserving all bullet points and specifics, not just summary fields.
     """
-    llm = get_groq_llm(temperature=0, json_mode=True)
-
     prompt = CHUNKING_PROMPT.format(resume_text=raw_text)
-    response = llm.invoke(prompt)
-    raw_output = response.content.strip()
+    chunks = []
 
     try:
-        parsed = parse_json_response(raw_output)
+        parsed = invoke_groq_json(prompt, temperature=0)
         if isinstance(parsed, dict):
             chunks = parsed.get("chunks", [])
         elif isinstance(parsed, list):
             chunks = parsed
-        else:
-            chunks = []
-    except json.JSONDecodeError:
-        chunks = []
+    except Exception as exc:
+        logger.warning("LLM resume chunking failed (%r); using Markdown section split.", exc)
 
     if not chunks:
-        # Fallback: treat the whole resume as one chunk rather than failing entirely
-        chunks = [{"section": "raw", "content": raw_text}]
+        chunks = _split_markdown_sections(raw_text)
 
     return chunks
 

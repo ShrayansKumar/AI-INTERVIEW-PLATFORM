@@ -8,7 +8,7 @@ from app.db.session import AsyncSessionLocal
 from app.models.knowledge_chunk import KnowledgeChunk
 from app.services.difficulty_service import compute_next_difficulty, difficulty_instruction
 from app.services.embedding_service import generate_embedding
-from app.services.llm_service import get_groq_llm, parse_json_response
+from app.services.llm_service import invoke_groq_json
 from app.services.resume_retrieval_service import retrieve_resume_chunks
 from app.services.retrieval_service import retrieve_relevant_chunks
 from app.services.tavily_service import search_company_role_context
@@ -117,8 +117,6 @@ async def question_agent(state: InterviewState) -> dict:
     difficulty_level = compute_next_difficulty(evaluations_so_far)
     difficulty_note = difficulty_instruction(difficulty_level)
 
-    llm = get_groq_llm(temperature=0.3, json_mode=True)
-
     prompt = QUESTION_GENERATION_PROMPT.format(
         company_name=company_name,
         target_role=target_role,
@@ -127,16 +125,7 @@ async def question_agent(state: InterviewState) -> dict:
         difficulty_note=difficulty_note,
     )
 
-    response = llm.invoke(prompt)
-    raw_output = response.content.strip()
-
-    try:
-        parsed = parse_json_response(raw_output)
-    except json.JSONDecodeError as exc:
-        raise ValueError(
-            f"LLM did not return valid JSON ({exc.msg} at pos {exc.pos}). "
-            f"Raw output: {raw_output[:500]}"
-        )
+    parsed = invoke_groq_json(prompt, temperature=0.3)
 
     if isinstance(parsed, dict):
         questions = parsed.get("questions", [])
@@ -146,7 +135,7 @@ async def question_agent(state: InterviewState) -> dict:
         questions = []
 
     if not isinstance(questions, list) or not questions:
-        raise ValueError(f"LLM JSON missing 'questions' list. Raw output: {raw_output[:500]}")
+        raise ValueError(f"LLM JSON missing 'questions' list: {str(parsed)[:500]}")
 
     return {
         "company_context": company_context,
