@@ -1,9 +1,7 @@
 import json
 
-from langchain_groq import ChatGroq
-
-from app.config import settings
 from app.services.embedding_service import generate_embedding
+from app.services.llm_service import get_groq_llm
 
 
 CHUNKING_PROMPT = """You are splitting a resume into meaningful, detailed chunks for retrieval.
@@ -39,11 +37,7 @@ def chunk_resume_text_detailed(raw_text: str) -> list[dict]:
     Uses an LLM to split the FULL raw resume text into detailed, section-based
     chunks -- preserving all bullet points and specifics, not just summary fields.
     """
-    llm = ChatGroq(
-        api_key=settings.groq_api_key,
-        model=settings.groq_llm_model,
-        temperature=0,
-    )
+    llm = get_groq_llm(temperature=0)
 
     prompt = CHUNKING_PROMPT.format(resume_text=raw_text)
     response = llm.invoke(prompt)

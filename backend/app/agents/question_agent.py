@@ -1,10 +1,8 @@
 import json
 
-from langchain_groq import ChatGroq
-
-from app.config import settings
 from app.agents.state import InterviewState
 from app.db.session import AsyncSessionLocal
+from app.services.llm_service import get_groq_llm
 from app.services.retrieval_service import retrieve_relevant_chunks
 from app.services.resume_retrieval_service import retrieve_resume_chunks
 from app.services.difficulty_service import compute_next_difficulty, difficulty_instruction
@@ -61,11 +59,7 @@ async def question_agent(state: InterviewState) -> dict:
     difficulty_level = compute_next_difficulty(evaluations_so_far)
     difficulty_note = difficulty_instruction(difficulty_level)
 
-    llm = ChatGroq(
-        api_key=settings.groq_api_key,
-        model=settings.groq_llm_model,
-        temperature=0.3,
-    )
+    llm = get_groq_llm(temperature=0.3)
 
     prompt = QUESTION_GENERATION_PROMPT.format(
         company_name=company_name,

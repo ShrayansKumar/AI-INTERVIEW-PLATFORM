@@ -1,9 +1,7 @@
 import json
 
-from langchain_groq import ChatGroq
-
-from app.config import settings
 from app.agents.state import InterviewState
+from app.services.llm_service import get_groq_llm
 
 
 FOLLOWUP_DECISION_PROMPT = """You are conducting a technical interview. Time is limited -- you can ask AT MOST one follow-up per question, and most answers should NOT get a follow-up.
@@ -54,11 +52,7 @@ def interview_agent(state: InterviewState) -> dict:
             "followup_count": 0,
         }
 
-    llm = ChatGroq(
-        api_key=settings.groq_api_key,
-        model=settings.groq_llm_model,
-        temperature=0.3,
-    )
+    llm = get_groq_llm(temperature=0.3, json_mode=True)
 
     prompt = FOLLOWUP_DECISION_PROMPT.format(question=current_question, answer=latest_answer)
     response = llm.invoke(prompt)

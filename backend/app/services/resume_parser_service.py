@@ -9,9 +9,7 @@ from docling.datamodel.base_models import DocumentStream, InputFormat
 from docling.datamodel.pipeline_options import PdfPipelineOptions
 from docling.document_converter import DocumentConverter, PdfFormatOption
 import fitz  # PyMuPDF fallback
-from langchain_groq import ChatGroq
-
-from app.config import settings
+from app.services.llm_service import get_groq_llm
 from app.utils.prompt_templates import RESUME_STRUCTURING_PROMPT
 
 logger = logging.getLogger(__name__)
@@ -76,13 +74,9 @@ def extract_text_from_pdf(file_bytes: bytes, filename: str = "resume.pdf") -> st
 def structure_resume_text(resume_text: str) -> dict:
     """
     Sends raw resume text to Groq and returns structured JSON
-    with skills, projects, experience, and education.
+    with contact, skills, projects, experience, education, and extracurriculars.
     """
-    llm = ChatGroq(
-        api_key=settings.groq_api_key,
-        model=settings.groq_llm_model,
-        temperature=0,
-    )
+    llm = get_groq_llm(temperature=0, json_mode=True)
 
     prompt = RESUME_STRUCTURING_PROMPT.format(resume_text=resume_text)
     response = llm.invoke(prompt)

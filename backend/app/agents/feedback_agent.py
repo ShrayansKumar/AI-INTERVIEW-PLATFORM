@@ -1,9 +1,7 @@
 import json
 
-from langchain_groq import ChatGroq
-
-from app.config import settings
 from app.agents.state import InterviewState
+from app.services.llm_service import get_groq_llm
 
 
 FEEDBACK_GENERATION_PROMPT = """You are providing constructive interview feedback based on a candidate's performance.
@@ -50,11 +48,7 @@ def feedback_agent(state: InterviewState) -> dict:
                         f"Projects: {', '.join(p['name'] for p in resume_data.get('projects', []))}. " \
                         f"Experience: {'; '.join(e['role'] for e in resume_data.get('experience', []))}"
 
-    llm = ChatGroq(
-        api_key=settings.groq_api_key,
-        model=settings.groq_llm_model,
-        temperature=0.2,
-    )
+    llm = get_groq_llm(temperature=0.2, json_mode=True)
 
     prompt = FEEDBACK_GENERATION_PROMPT.format(
         evaluations_summary=evaluations_summary,

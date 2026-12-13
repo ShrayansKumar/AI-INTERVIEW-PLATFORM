@@ -1,9 +1,7 @@
 import json
 
-from langchain_groq import ChatGroq
-
-from app.config import settings
 from app.agents.state import InterviewState
+from app.services.llm_service import get_groq_llm
 
 
 EVALUATION_PROMPT = """You are an expert technical interviewer evaluating a candidate's answer.
@@ -36,11 +34,7 @@ def evaluation_agent(state: InterviewState) -> dict:
     """
     conversation_history = state.get("conversation_history", [])
 
-    llm = ChatGroq(
-        api_key=settings.groq_api_key,
-        model=settings.groq_llm_model,
-        temperature=0,
-    )
+    llm = get_groq_llm(temperature=0, json_mode=True)
 
     evaluations = []
 
