@@ -19,7 +19,7 @@ RUN pip install --no-cache-dir --extra-index-url https://download.pytorch.org/wh
 # Pre-download Docling layout, table, and OCR models during image build
 ENV DOCLING_ARTIFACTS_PATH=/app/.docling_models
 RUN mkdir -p /app/.docling_models \
-    && docling-tools models download -o /app/.docling_models layout tableformer easyocr \
+    && docling-tools models download --output-dir /app/.docling_models layout tableformer rapidocr \
     && chmod -R a+rX /app/.docling_models
 
 # Copy the rest of the backend files into the container
