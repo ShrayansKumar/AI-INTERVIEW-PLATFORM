@@ -22,6 +22,8 @@ class ProjectItem(BaseModel):
     description: str = ""
     duration: Optional[str] = None
     tech_stack: List[str] = []
+    github_url: Optional[str] = None
+    live_url: Optional[str] = None
     link: Optional[str] = None
     bullets: List[str] = []
 

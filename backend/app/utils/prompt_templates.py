@@ -21,7 +21,9 @@ Return ONLY valid JSON (no markdown, no preamble, no explanation) in this exact 
       "description": "Brief one-line summary",
       "duration": "approx duration/date if mentioned or null",
       "tech_stack": ["Tech1", "Tech2"],
-      "link": "URL or label like Live Site if mentioned or null",
+      "github_url": "GitHub repo URL if present or null",
+      "live_url": "Live deployed site URL if present or null",
+      "link": "Primary project URL if present or null",
       "bullets": ["Exact bullet point 1", "Exact bullet point 2"]
     }}
   ],
@@ -60,6 +62,7 @@ Rules:
 - Populate "skills" with ALL flat skill names across all categories (so downstream consumers have the full list).
 - Populate "skill_categories" preserving the resume's skill groupings if grouped, or sensible technical categories if flat.
 - Preserve every bullet point faithfully in "bullets" with all metrics, tools, and specifics; do not invent information not present in the text.
+- Use URLs from "## Extracted Hyperlinks" (and Markdown links) to populate contact.linkedin, contact.github, project.github_url, and project.live_url accurately using their line context.
 - If a list section has no data, return [] (or {{}} for skill_categories). Use null for missing optional string fields.
 
 Resume text:

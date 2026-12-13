@@ -154,7 +154,18 @@ function ResumePreview({ resumeData, extractedText = '', pdfUrl = '', filename =
                     {contactRows.map((row) => (
                       <div key={row.label} className="grid grid-cols-3 py-2.5 text-sm gap-4">
                         <span className="text-text-secondary">{row.label}</span>
-                        <span className="col-span-2 text-text-primary break-words">{row.value}</span>
+                        {String(row.value).startsWith('http') ? (
+                          <a
+                            href={row.value}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="col-span-2 text-accent hover:underline break-all"
+                          >
+                            {row.value}
+                          </a>
+                        ) : (
+                          <span className="col-span-2 text-text-primary break-words">{row.value}</span>
+                        )}
                       </div>
                     ))}
                   </div>
@@ -283,12 +294,31 @@ function ResumePreview({ resumeData, extractedText = '', pdfUrl = '', filename =
                   />
                   <div className="space-y-5">
                     {projects.map((project, idx) => {
-                      const meta = [project.link, project.duration].filter(Boolean).join(' · ')
+                      const githubUrl = project.github_url || (project.link?.includes('github.com') ? project.link : null)
+                      const liveUrl = project.live_url || (project.link && !project.link.includes('github.com') && project.link.startsWith('http') ? project.link : null)
+                      const fallbackLink = !githubUrl && !liveUrl ? project.link : null
                       const stack = Array.isArray(project.tech_stack) ? project.tech_stack.join(', ') : ''
                       return (
                         <div key={idx}>
                           <p className="text-sm font-semibold text-text-primary">{project.name}</p>
-                          {meta && <p className="text-xs text-text-secondary mt-0.5">{meta}</p>}
+                          {(githubUrl || liveUrl || fallbackLink || project.duration) && (
+                            <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-text-secondary mt-0.5">
+                              {githubUrl && (
+                                <a href={githubUrl} target="_blank" rel="noreferrer" className="text-accent hover:underline">
+                                  GitHub
+                                </a>
+                              )}
+                              {githubUrl && liveUrl && <span>·</span>}
+                              {liveUrl && (
+                                <a href={liveUrl} target="_blank" rel="noreferrer" className="text-accent hover:underline">
+                                  Live Site
+                                </a>
+                              )}
+                              {fallbackLink && <span>{fallbackLink}</span>}
+                              {(githubUrl || liveUrl || fallbackLink) && project.duration && <span>·</span>}
+                              {project.duration && <span>{project.duration}</span>}
+                            </div>
+                          )}
                           {stack && <p className="text-xs text-accent/90 mt-1">{stack}</p>}
                           <BulletList items={project.bullets} fallbackText={project.description} />
                         </div>

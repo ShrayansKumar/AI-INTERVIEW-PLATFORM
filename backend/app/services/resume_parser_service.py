@@ -50,11 +50,65 @@ def _extract_with_pymupdf(file_bytes: bytes) -> str:
     return "\n".join(text_parts).strip()
 
 
+def _extract_pdf_links_markdown(file_bytes: bytes, existing_text: str) -> str:
+    """
+    Extracts embedded PDF URI link annotations (such as inline 'Live Site',
+    'LinkedIn', 'LeetCode', or 'Certificate' links that Docling omits) along
+    with their horizontal line context so the LLM can map each URL accurately.
+    """
+    entries: list[str] = []
+    seen_uris: set[str] = set()
+
+    try:
+        with fitz.open(stream=file_bytes, filetype="pdf") as doc:
+            for page in doc[:MAX_RESUME_PAGES]:
+                links = page.get_links()
+                if not links:
+                    continue
+
+                words = page.get_text("words")  # (x0, y0, x1, y1, word, block, line, word_no)
+                for link in links:
+                    uri = (link.get("uri") or "").strip()
+                    if not uri or not uri.startswith(("http://", "https://")):
+                        continue
+                    if uri in existing_text or uri in seen_uris:
+                        continue
+                    seen_uris.add(uri)
+
+                    rect = fitz.Rect(link["from"])
+                    rect_y_mid = (rect.y0 + rect.y1) / 2
+
+                    anchor_words = [
+                        w[4]
+                        for w in words
+                        if rect.intersects(fitz.Rect(w[0], w[1], w[2], w[3]))
+                    ]
+                    anchor = " ".join(anchor_words).strip() or "Link"
+
+                    row_words = sorted(
+                        (w for w in words if abs(((w[1] + w[3]) / 2) - rect_y_mid) <= 6),
+                        key=lambda w: w[0],
+                    )
+                    context = " ".join(w[4] for w in row_words).strip()
+
+                    if context and context != anchor:
+                        entries.append(f"- [{anchor}]({uri}) (line: {context})")
+                    else:
+                        entries.append(f"- [{anchor}]({uri})")
+    except Exception as exc:
+        logger.warning("PyMuPDF link extraction failed (%r); skipping links.", exc)
+        return ""
+
+    if not entries:
+        return ""
+    return "## Extracted Hyperlinks\n" + "\n".join(entries)
+
+
 def extract_text_from_pdf(file_bytes: bytes, filename: str = "resume.pdf") -> str:
     """
     Extracts structured Markdown text (preserving tables and columns) from a PDF.
     Runs Docling without OCR first for speed, falling back to OCR for scanned/image PDFs,
-    and falls back to PyMuPDF if Docling fails unexpectedly.
+    appends inline PDF hyperlink annotations via PyMuPDF, and falls back to PyMuPDF on error.
     """
     try:
         markdown_text = _convert_with_docling(file_bytes, filename, do_ocr=False)
@@ -63,8 +117,11 @@ def extract_text_from_pdf(file_bytes: bytes, filename: str = "resume.pdf") -> st
         if non_ws_len < MIN_TEXT_CHARS_BEFORE_OCR:
             ocr_text = _convert_with_docling(file_bytes, filename, do_ocr=True)
             if len("".join(ocr_text.split())) > non_ws_len:
-                return ocr_text
+                markdown_text = ocr_text
 
+        links_section = _extract_pdf_links_markdown(file_bytes, markdown_text)
+        if links_section:
+            return f"{markdown_text}\n\n{links_section}".strip()
         return markdown_text
     except Exception as exc:
         logger.warning("Docling extraction failed (%r); falling back to PyMuPDF.", exc)
