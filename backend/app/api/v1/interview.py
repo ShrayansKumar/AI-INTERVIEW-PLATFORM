@@ -49,7 +49,8 @@ async def start_interview(
 
     state = {
     "resume_text": payload.resume_text,
-    "company_name": payload.company_name,
+    "company_name": payload.company_name.strip() or "Amazon",
+    "target_role": payload.target_role.strip() or "Software Engineer",
     "user_id": str(current_user.id),  # NEW
     "current_question_index": 0,
     "conversation_history": [],
@@ -160,7 +161,8 @@ async def start_interview_voice(
 
     state = {
     "resume_text": payload.resume_text,
-    "company_name": payload.company_name,
+    "company_name": payload.company_name.strip() or "Amazon",
+    "target_role": payload.target_role.strip() or "Software Engineer",
     "user_id": str(current_user.id),  # NEW
     "current_question_index": 0,
     "conversation_history": [],

@@ -7,6 +7,7 @@ from pydantic import BaseModel
 class StartSessionRequest(BaseModel):
     resume_text: str
     company_name: str = "Amazon"
+    target_role: str = "Software Engineer"
 
 
 class StartSessionResponse(BaseModel):

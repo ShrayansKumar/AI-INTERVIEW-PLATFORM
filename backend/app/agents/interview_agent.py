@@ -1,7 +1,7 @@
 import json
 
 from app.agents.state import InterviewState
-from app.services.llm_service import get_groq_llm
+from app.services.llm_service import get_groq_llm, parse_json_response
 
 
 FOLLOWUP_DECISION_PROMPT = """You are conducting a technical interview. Time is limited -- you can ask AT MOST one follow-up per question, and most answers should NOT get a follow-up.
@@ -58,13 +58,10 @@ def interview_agent(state: InterviewState) -> dict:
     response = llm.invoke(prompt)
     raw_output = response.content.strip()
 
-    if raw_output.startswith("```"):
-        raw_output = raw_output.strip("`")
-        if raw_output.startswith("json"):
-            raw_output = raw_output[4:].strip()
-
     try:
-        decision = json.loads(raw_output)
+        decision = parse_json_response(raw_output)
+        if not isinstance(decision, dict):
+            decision = {"needs_followup": False, "followup_question": ""}
     except json.JSONDecodeError:
         decision = {"needs_followup": False, "followup_question": ""}
 

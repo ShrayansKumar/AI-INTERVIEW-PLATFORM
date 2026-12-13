@@ -1,7 +1,7 @@
 import json
 
 from app.agents.state import InterviewState
-from app.services.llm_service import get_groq_llm
+from app.services.llm_service import get_groq_llm, parse_json_response
 
 
 EVALUATION_PROMPT = """You are an expert technical interviewer evaluating a candidate's answer.
@@ -46,14 +46,11 @@ def evaluation_agent(state: InterviewState) -> dict:
         response = llm.invoke(prompt)
         raw_output = response.content.strip()
 
-        if raw_output.startswith("```"):
-            raw_output = raw_output.strip("`")
-            if raw_output.startswith("json"):
-                raw_output = raw_output[4:].strip()
-
         try:
-            scores = json.loads(raw_output)
-        except json.JSONDecodeError:
+            scores = parse_json_response(raw_output)
+            if not isinstance(scores, dict):
+                raise ValueError("Expected JSON object")
+        except (json.JSONDecodeError, ValueError):
             scores = {
                 "technical_accuracy": 0,
                 "communication": 0,

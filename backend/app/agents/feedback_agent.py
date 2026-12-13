@@ -1,7 +1,7 @@
 import json
 
 from app.agents.state import InterviewState
-from app.services.llm_service import get_groq_llm
+from app.services.llm_service import get_groq_llm, parse_json_response
 
 
 FEEDBACK_GENERATION_PROMPT = """You are providing constructive interview feedback based on a candidate's performance.
@@ -57,14 +57,11 @@ def feedback_agent(state: InterviewState) -> dict:
     response = llm.invoke(prompt)
     raw_output = response.content.strip()
 
-    if raw_output.startswith("```"):
-        raw_output = raw_output.strip("`")
-        if raw_output.startswith("json"):
-            raw_output = raw_output[4:].strip()
-
     try:
-        feedback = json.loads(raw_output)
-    except json.JSONDecodeError:
+        feedback = parse_json_response(raw_output)
+        if not isinstance(feedback, dict):
+            raise ValueError("Expected JSON object")
+    except (json.JSONDecodeError, ValueError):
         feedback = {
             "strengths": [],
             "weaknesses": [],

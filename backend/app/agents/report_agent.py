@@ -8,6 +8,7 @@ def report_agent(state: InterviewState) -> dict:
     """
     resume_data = state.get("resume_data", {})
     company_name = state.get("company_name", "")
+    target_role = state.get("target_role", "Software Engineer")
     questions = state.get("questions", [])
     evaluations = state.get("evaluations", [])
     feedback = state.get("feedback", {})
@@ -34,6 +35,7 @@ def report_agent(state: InterviewState) -> dict:
 
     final_report = {
         "company": company_name,
+        "role": target_role,
         "candidate_summary": {
             "top_skills": resume_data.get("skills", [])[:5],
             "projects": [p["name"] for p in resume_data.get("projects", [])],

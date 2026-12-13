@@ -1,7 +1,7 @@
 import json
 
 from app.services.embedding_service import generate_embedding
-from app.services.llm_service import get_groq_llm
+from app.services.llm_service import get_groq_llm, parse_json_response
 
 
 CHUNKING_PROMPT = """You are splitting a resume into meaningful, detailed chunks for retrieval.
@@ -14,15 +14,17 @@ CRITICAL: Preserve ALL detail from the original text in each chunk -- bullet poi
 metrics, achievements. Do NOT summarize or shorten anything. Copy the relevant text for each section
 faithfully, just reorganized into separate chunks.
 
-Return ONLY a valid JSON array of objects in this exact shape, no markdown, no preamble:
-[
-  {{"section": "project", "content": "full detailed text for this project, all bullet points included"}},
-  {{"section": "experience", "content": "full detailed text for this experience entry"}},
-  {{"section": "education", "content": "..."}},
-  {{"section": "coursework", "content": "..."}},
-  {{"section": "extracurricular", "content": "..."}},
-  {{"section": "skills", "content": "..."}}
-]
+Return ONLY a valid JSON object in this exact shape, no markdown, no preamble:
+{{
+  "chunks": [
+    {{"section": "project", "content": "full detailed text for this project, all bullet points included"}},
+    {{"section": "experience", "content": "full detailed text for this experience entry"}},
+    {{"section": "education", "content": "..."}},
+    {{"section": "coursework", "content": "..."}},
+    {{"section": "extracurricular", "content": "..."}},
+    {{"section": "skills", "content": "..."}}
+  ]
+}}
 
 Resume text:
 ---
@@ -37,20 +39,24 @@ def chunk_resume_text_detailed(raw_text: str) -> list[dict]:
     Uses an LLM to split the FULL raw resume text into detailed, section-based
     chunks -- preserving all bullet points and specifics, not just summary fields.
     """
-    llm = get_groq_llm(temperature=0)
+    llm = get_groq_llm(temperature=0, json_mode=True)
 
     prompt = CHUNKING_PROMPT.format(resume_text=raw_text)
     response = llm.invoke(prompt)
     raw_output = response.content.strip()
 
-    if raw_output.startswith("```"):
-        raw_output = raw_output.strip("`")
-        if raw_output.startswith("json"):
-            raw_output = raw_output[4:].strip()
-
     try:
-        chunks = json.loads(raw_output)
+        parsed = parse_json_response(raw_output)
+        if isinstance(parsed, dict):
+            chunks = parsed.get("chunks", [])
+        elif isinstance(parsed, list):
+            chunks = parsed
+        else:
+            chunks = []
     except json.JSONDecodeError:
+        chunks = []
+
+    if not chunks:
         # Fallback: treat the whole resume as one chunk rather than failing entirely
         chunks = [{"section": "raw", "content": raw_text}]
 

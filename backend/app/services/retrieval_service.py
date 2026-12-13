@@ -1,4 +1,4 @@
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.knowledge_chunk import KnowledgeChunk
@@ -13,7 +13,7 @@ async def retrieve_relevant_chunks(
 ) -> list[KnowledgeChunk]:
     """
     Embeds the query and retrieves the top_k most similar knowledge chunks
-    using pgvector's cosine distance operator, optionally filtered by company.
+    using pgvector's cosine distance operator, optionally filtered by company (case-insensitive).
     """
     query_embedding = generate_embedding(query)
 
@@ -22,7 +22,7 @@ async def retrieve_relevant_chunks(
     ).limit(top_k)
 
     if company:
-        stmt = stmt.where(KnowledgeChunk.company == company)
+        stmt = stmt.where(func.lower(KnowledgeChunk.company) == company.strip().lower())
 
     result = await db.execute(stmt)
     return result.scalars().all()

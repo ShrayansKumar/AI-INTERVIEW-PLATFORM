@@ -9,7 +9,7 @@ from docling.datamodel.base_models import DocumentStream, InputFormat
 from docling.datamodel.pipeline_options import PdfPipelineOptions
 from docling.document_converter import DocumentConverter, PdfFormatOption
 import fitz  # PyMuPDF fallback
-from app.services.llm_service import get_groq_llm
+from app.services.llm_service import get_groq_llm, parse_json_response
 from app.utils.prompt_templates import RESUME_STRUCTURING_PROMPT
 
 logger = logging.getLogger(__name__)
@@ -83,15 +83,22 @@ def structure_resume_text(resume_text: str) -> dict:
 
     raw_output = response.content.strip()
 
-    # Strip markdown code fences if the model wraps the JSON in ```json ... ```
-    if raw_output.startswith("```"):
-        raw_output = raw_output.strip("`")
-        if raw_output.startswith("json"):
-            raw_output = raw_output[4:].strip()
-
     try:
-        structured_data = json.loads(raw_output)
-    except json.JSONDecodeError:
-        raise ValueError(f"LLM did not return valid JSON. Raw output: {raw_output[:500]}")
+        structured_data = parse_json_response(raw_output)
+    except json.JSONDecodeError as exc:
+        raise ValueError(
+            f"LLM did not return valid JSON ({exc.msg} at pos {exc.pos}). "
+            f"Raw output: {raw_output[:500]}"
+        )
+
+    if not isinstance(structured_data, dict):
+        raise ValueError(f"Expected JSON object from LLM, got {type(structured_data).__name__}")
+
+    if not structured_data.get("skills") and isinstance(structured_data.get("skill_categories"), dict):
+        flat_skills = []
+        for items in structured_data["skill_categories"].values():
+            if isinstance(items, list):
+                flat_skills.extend(str(s) for s in items if s)
+        structured_data["skills"] = flat_skills
 
     return structured_data

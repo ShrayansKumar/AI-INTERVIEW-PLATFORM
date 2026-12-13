@@ -4,6 +4,7 @@ from typing import TypedDict, Optional
 class InterviewState(TypedDict):
     resume_text: str
     company_name: str
+    target_role: Optional[str]
     user_id: Optional[str]  # NEW — needed for question_agent to retrieve this user's resume chunks
 
     resume_data: Optional[dict]
