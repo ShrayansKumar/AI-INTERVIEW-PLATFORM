@@ -4,8 +4,8 @@ uvicorn[standard]==0.34.0
 
 # --- Settings / env ---
 pydantic==2.10.4
-pydantic-settings==2.7.1
-python-dotenv==1.0.1
+pydantic-settings>=2.14.0,<3.0.0
+python-dotenv>=1.2.2,<2.0.0
 
 # --- Database ---
 sqlalchemy==2.0.36
