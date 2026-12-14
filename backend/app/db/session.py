@@ -7,7 +7,11 @@ from sqlalchemy.ext.asyncio import (
 from app.config import settings
 
 engine = create_async_engine(
-    settings.database_url
+    settings.database_url,
+    pool_pre_ping=True,
+    pool_recycle=240,
+    pool_size=5,
+    max_overflow=10,
 )
 
 AsyncSessionLocal = async_sessionmaker(
